@@ -17,6 +17,8 @@ snappdf is a free, open-source PDF toolkit that runs entirely in your browser. I
 - **Image to PDF**: Turn photos, screenshots and scans (iPhone HEIC included) into one PDF. On a phone, the camera auto-crops and straightens the page, like a scanner app.
 - **Merge PDF**: Combine PDFs into one, in the order you choose.
 - **Sign PDF**: Draw or upload a signature and place it anywhere on the page.
+- **Redact PDF**: Black out text, details or whole pages for good.
+- **Redact image**: Paste a screenshot or add a photo, cover passwords and private details, then copy or download it.
 - **Split PDF**: Pick the pages you want and save them as a new PDF.
 - **Text to PDF**: Type, paste or open a text file and save it as a tidy PDF.
 - **Word to PDF**: Turn a Word document (.docx) into a PDF that looks the same, and see every page before you download.
