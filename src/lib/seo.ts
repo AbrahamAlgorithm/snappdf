@@ -169,7 +169,36 @@ export const TOOL_GUIDES: Record<ToolId, Guide> = {
       notUploaded('PDF'),
     ],
   },
-
+  'redact-image': {
+    title: 'Redact Image Free: Black Out Text in a Screenshot · snappdf',
+    description:
+      'Black out passwords, names and private details in a screenshot or photo for free. Paste, drop or upload it, drag over what to hide, then copy or download. Nothing is uploaded.',
+    howTo: 'How to black out part of a picture',
+    steps: [
+      { title: 'Add your picture', text: 'Paste a screenshot, drop a picture on the page, or choose one from your device.' },
+      { title: 'Cover what to hide', text: 'Drag a box over it, or paint over it with the brush. Move, resize, remove or undo anything you like.' },
+      { title: 'Copy or download', text: 'Copy the covered picture and paste it straight into a chat, or download it. Your original is untouched.' },
+    ],
+    faqs: [
+      {
+        q: 'Can someone remove the black and see what’s under it?',
+        a: 'No. You get a new picture with the black burned in, so what was under it isn’t in the file at all.',
+      },
+      {
+        q: 'Why black, and not blur?',
+        a: 'Blurred or pixelated text can sometimes be worked out again, especially short things like passwords and card numbers. Solid black leaves nothing to work with.',
+      },
+      {
+        q: 'How do I paste a screenshot?',
+        a: 'Copy the screenshot, open this page and press Ctrl+V, or ⌘V on a Mac. On a phone, copy the picture and tap Paste.',
+      },
+      {
+        q: 'Does the new picture keep the location of my photo?',
+        a: 'No. Hidden details like the location, the date and the camera are left out of the picture you save.',
+      },
+      notUploaded('picture'),
+    ],
+  },
   'pdf-to-word': {
     title: 'Free PDF to Word Converter Online: PDF to DOCX · snappdf',
     description: 'Convert a PDF to an editable Word document that looks like the original. Free, no sign-up, and your PDF never leaves your device.',
@@ -275,7 +304,7 @@ export const LANDING_FAQS: Faq[] = [
   { q: 'Are my files uploaded anywhere?', a: 'No. Every tool runs inside your browser, so your files never leave your device.' },
   {
     q: 'Which tools and file types are there?',
-    a: 'Convert Word (.docx) to PDF and PDF to Word, turn images (JPG, PNG, HEIC, WEBP, GIF, BMP) or text into a PDF, and turn CSV or JSON into Excel. You can also merge, split, compress, sign and redact any PDF.',
+    a: 'Convert Word (.docx) to PDF and PDF to Word, turn images (JPG, PNG, HEIC, WEBP, GIF, BMP) or text into a PDF, and turn CSV or JSON into Excel. You can also merge, split, compress, sign and redact any PDF, and black out private details in a screenshot or photo.',
   },
   {
     q: 'Do I need an account or an app?',
@@ -309,7 +338,7 @@ const ALL_TOOLS: PageMeta = {
   path: '/app',
   title: 'All Free PDF Tools: Convert, Compress, Merge and Edit · snappdf',
   description:
-    'Every free snappdf tool: Word to PDF, PDF to Word, image and text to PDF, compress, merge, split, sign and redact PDFs, plus CSV or JSON to Excel. Nothing is uploaded.',
+    'Every free snappdf tool: Word to PDF, PDF to Word, image and text to PDF, compress, merge, split, sign and redact PDFs, redact images, plus CSV or JSON to Excel. Nothing is uploaded.',
   heading: 'All PDF tools',
 };
 

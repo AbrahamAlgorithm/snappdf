@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { saveAs } from 'file-saver';
-import { ChevronLeft, ChevronRight, Download, EyeOff, FileText, Search, Undo2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, EyeOff, FileText, Search, Undo2 } from 'lucide-react';
+import { CoverStage } from '@/components/CoverStage';
 import { Button, formatSize, IconButton, NameDialog, Panel, Row, Spinner, ToolShell, UploadCard, useDocName, Workbench } from '@/components/toolkit';
 import { covered, findText, newMarkId, PATTERNS, redactPdf, textMatcher, type Mark } from '@/lib/redactPdf';
 import { closePdf } from '@/lib/pdfjs';
@@ -12,54 +13,26 @@ import { useReportWork } from '@/lib/work';
 
 const tool = getTool('redact-pdf');
 
-type Box = Pick<Mark, 'x' | 'y' | 'w' | 'h'>;
-type Corner = 'nw' | 'ne' | 'sw' | 'se';
 type Marking = { marks: Mark[]; whole: number[] };
-type Drag =
-  | { kind: 'draw'; x: number; y: number }
-  | { kind: 'move'; id: string; x: number; y: number; from: Box }
-  | { kind: 'resize'; id: string; corner: Corner; from: Box };
 
-const clamp = (v: number, low = 0, high = 1) => Math.min(Math.max(v, low), high);
-// the smallest mark worth keeping, as a fraction of the page
-const MIN_W = 0.008;
-const MIN_H = 0.004;
-
-// the page as an image to draw on. boxes are laid over it by fractions, so they stay put at any size
+// the page as an image to draw on
 function Stage({
   file,
   page,
   marks,
   whole,
-  selected,
-  drawing,
-  onBegin,
-  onAdd,
-  onChange,
-  onSelect,
-  onRemove,
-}: {
-  file: File;
-  page: number;
-  marks: Mark[];
-  whole: boolean;
-  selected: string | null;
-  drawing: boolean;
-  onBegin: () => void;
-  onAdd: (box: Box) => void;
-  onChange: (id: string, box: Box) => void;
-  onSelect: (id: string | null) => void;
-  onRemove: (id: string) => void;
-}) {
-  const area = useRef<HTMLDivElement>(null);
-  const drag = useRef<Drag | null>(null);
+  ...stage
+}: { file: File; page: number; marks: Mark[]; whole: boolean } & Pick<
+  ComponentProps<typeof CoverStage>,
+  'selected' | 'drawing' | 'onBegin' | 'onAdd' | 'onChange' | 'onSelect' | 'onRemove'
+>) {
+  const holder = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<{ page: number; url: string; ratio: number } | null>(null);
-  const [draft, setDraft] = useState<Box | null>(null);
 
   // the sharp page for this width, and the last one stays up until the next is ready
   useEffect(() => {
     let cancelled = false;
-    const width = area.current?.clientWidth || 720;
+    const width = holder.current?.clientWidth || 720;
     renderPageImage(file, page, width)
       .then(({ url, width: w, height: h }) => {
         if (cancelled) return URL.revokeObjectURL(url);
@@ -75,126 +48,21 @@ function Stage({
   }, [file, page]);
   useEffect(() => () => setShown((prev) => (prev && URL.revokeObjectURL(prev.url), null)), []);
 
-  const at = (e: ReactPointerEvent) => {
-    const r = area.current!.getBoundingClientRect();
-    return { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
-  };
-  const find = (id: string) => marks.find((m) => m.id === id);
-
-  const startDraw = (e: ReactPointerEvent) => {
-    if (whole || !drawing || e.button > 0) return;
-    onSelect(null);
-    area.current!.setPointerCapture(e.pointerId);
-    drag.current = { kind: 'draw', ...at(e) };
-  };
-
-  const startEdit = (e: ReactPointerEvent, mark: Mark, corner?: Corner) => {
-    e.stopPropagation();
-    if (e.button > 0) return;
-    onSelect(mark.id);
-    onBegin();
-    area.current!.setPointerCapture(e.pointerId);
-    const from = { x: mark.x, y: mark.y, w: mark.w, h: mark.h };
-    drag.current = corner ? { kind: 'resize', id: mark.id, corner, from } : { kind: 'move', id: mark.id, ...at(e), from };
-  };
-
-  const onMove = (e: ReactPointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    const p = at(e);
-    if (d.kind === 'draw') {
-      setDraft({ x: Math.min(d.x, p.x), y: Math.min(d.y, p.y), w: Math.abs(p.x - d.x), h: Math.abs(p.y - d.y) });
-    } else if (d.kind === 'move') {
-      onChange(d.id, { ...d.from, x: clamp(d.from.x + p.x - d.x, 0, 1 - d.from.w), y: clamp(d.from.y + p.y - d.y, 0, 1 - d.from.h) });
-    } else {
-      // the corner opposite the one held stays where it is
-      const { from } = d;
-      const fixedX = d.corner.includes('w') ? from.x + from.w : from.x;
-      const fixedY = d.corner.includes('n') ? from.y + from.h : from.y;
-      onChange(d.id, { x: Math.min(fixedX, p.x), y: Math.min(fixedY, p.y), w: Math.max(MIN_W, Math.abs(p.x - fixedX)), h: Math.max(MIN_H, Math.abs(p.y - fixedY)) });
-    }
-  };
-
-  const onUp = () => {
-    const d = drag.current;
-    drag.current = null;
-    if (d?.kind === 'draw' && draft && draft.w >= MIN_W && draft.h >= MIN_H) onAdd(draft);
-    setDraft(null);
-  };
-
-  const ratio = shown?.ratio ?? 1 / 1.414;
   return (
-    <div
-      ref={area}
-      onPointerDown={startDraw}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      style={{ aspectRatio: ratio, touchAction: drawing && !whole ? 'none' : 'pan-y pinch-zoom' }}
-      className={cn('relative mx-auto w-full max-w-[760px] select-none bg-paper shadow-[0_2px_14px_rgba(0,0,0,0.12)] ring-1 ring-black/5', drawing && !whole && 'cursor-crosshair')}
-    >
-      {shown ? (
-        <img src={shown.url} alt={`Page ${page + 1}`} draggable={false} className="pointer-events-none absolute inset-0 size-full object-contain" />
-      ) : (
-        <span role="status" className="absolute inset-0 grid place-items-center">
-          <Spinner className="size-6 text-ink/40" />
-        </span>
-      )}
+    <div ref={holder} className="mx-auto max-w-[760px]">
+      <CoverStage {...stage} ratio={shown?.ratio ?? 1 / 1.414} maxWidth="100%" boxes={marks} locked={whole}>
+        {shown ? (
+          <img src={shown.url} alt={`Page ${page + 1}`} draggable={false} className="pointer-events-none absolute inset-0 size-full object-contain" />
+        ) : (
+          <span role="status" className="absolute inset-0 grid place-items-center">
+            <Spinner className="size-6 text-ink/40" />
+          </span>
+        )}
 
-      {whole && (
-        <div className="absolute inset-0 grid place-items-center bg-black text-[15px] font-medium text-white">This whole page will be blacked out</div>
-      )}
-
-      {!whole &&
-        marks.map((m) => {
-          const on = m.id === selected;
-          return (
-            <div
-              key={m.id}
-              onPointerDown={(e) => startEdit(e, m)}
-              style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%`, width: `${m.w * 100}%`, height: `${m.h * 100}%`, touchAction: 'none' }}
-              className={cn('absolute cursor-move bg-black', on && 'outline outline-2 outline-offset-0 outline-[#1a73e8]')}
-            >
-              {on &&
-                (['nw', 'ne', 'sw', 'se'] as const).map((corner) => (
-                  // a small dot to see, in a bigger area to grab
-                  <span
-                    key={corner}
-                    onPointerDown={(e) => startEdit(e, m, corner)}
-                    className={cn(
-                      'absolute grid size-7 place-items-center',
-                      corner.includes('n') ? '-top-3.5' : '-bottom-3.5',
-                      corner.includes('w') ? '-left-3.5' : '-right-3.5',
-                      corner === 'nw' || corner === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize',
-                    )}
-                  >
-                    <span className="size-2.5 rounded-full border-2 border-[#1a73e8] bg-white" />
-                  </span>
-                ))}
-              {on && (
-                <button
-                  type="button"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => onRemove(m.id)}
-                  className={cn(
-                    'absolute left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-[12.5px] font-medium text-canvas shadow-lg',
-                    m.y > 0.08 ? 'bottom-full mb-2' : 'top-full mt-2',
-                  )}
-                >
-                  <X size={13} />
-                  Remove
-                </button>
-              )}
-            </div>
-          );
-        })}
-
-      {draft && (
-        <div
-          style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%` }}
-          className="pointer-events-none absolute bg-black/80 outline outline-2 outline-[#1a73e8]"
-        />
-      )}
+        {whole && (
+          <div className="absolute inset-0 grid place-items-center bg-black text-[15px] font-medium text-white">This whole page will be blacked out</div>
+        )}
+      </CoverStage>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import TextToPdf from '@/pages/workspace/TextToPdf';
 import CompressPdf from '@/pages/workspace/CompressPdf';
 import WordToPdf from '@/pages/workspace/WordToPdf';
 import RedactPdf from '@/pages/workspace/RedactPdf';
+import RedactImage from '@/pages/workspace/RedactImage';
 
 export default function Workspace({ tool }: { tool: ToolId }) {
   switch (tool) {
@@ -27,6 +28,8 @@ export default function Workspace({ tool }: { tool: ToolId }) {
       return <WordToPdf />;
     case 'redact-pdf':
       return <RedactPdf />;
+    case 'redact-image':
+      return <RedactImage />;
     default:
       return <ConvertFile mode={tool} />;
   }
